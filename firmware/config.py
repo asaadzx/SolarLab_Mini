@@ -20,4 +20,10 @@ INA219_ADDR = 0x40              # I2C address reported by the INA219 module
 # --- DS18B20 temperature sensor on 1-Wire ---
 TEMP_PIN = 23                   # GPIO connected to the DS18B20 data pin
 
+# --- B10K linear potentiometer for panel tilt angle ---
+TILT_PIN = 34                   # ADC1 GPIO connected to the potentiometer wiper
+TILT_ADC_MIN = 0                # Wiper ADC reading at 0 degrees (calibrate)
+TILT_ADC_MAX = 4095             # Wiper ADC reading at 90 degrees (calibrate)
+TILT_MAX_DEG = 90               # Panel tilt in degrees at the upper endpoint
+
 POLLS = 1                       # Seconds between sensor reads and display updates

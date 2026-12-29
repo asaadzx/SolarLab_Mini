@@ -10,6 +10,7 @@ from machine import I2C, Pin  # I2C bus and GPIO pin classes
 from drivers.ssd1306 import SSD1306  # Minimal OLED display driver
 from drivers.ina219 import INA219  # Current, bus voltage, and power sensor driver
 from drivers.ds18b20 import DS18B20  # DS18B20 temperature sensor driver
+from drivers.tilt_pot import TiltPotentiometer  # B10K potentiometer tilt driver
 from wifi_ap import start_ap  # Starts the SolarLab-Mini access point
 from webserver import WebServer  # Serves the /data JSON response
 import config  # Pin map, I2C addresses, and AP credentials
@@ -48,12 +49,24 @@ except Exception as e:  # e is the DS18B20 init or scan error
     temp = None  # No temperature sensor object available
     temp_ok = False  # Served temperature will stay at zero
 
+# Tilt potentiometer initialization is non-fatal like the other peripherals.
+try:
+    tilt = TiltPotentiometer(  # B10K potentiometer on an ADC1 pin
+        config.TILT_PIN, config.TILT_ADC_MIN, config.TILT_ADC_MAX, config.TILT_MAX_DEG
+    )
+    tilt_ok = True  # True means tilt readings are available
+except Exception as e:  # e is the potentiometer init error
+    print('Tilt potentiometer init error:', e)  # Report the problem on the serial console
+    tilt = None  # No tilt object available
+    tilt_ok = False  # Served tilt will stay at zero
+
 # Wi-Fi AP is started even if a peripheral failed, so /data remains reachable.
 ap = start_ap()  # ap is the active network.WLAN access-point object
 
 # Latest readings shared with the webserver. Replacing the whole dict at once
 # avoids the server ever seeing a half-updated voltage/current/power set.
-data = {'voltage': 0, 'current': 0, 'power': 0, 'temperature': 0, 'timestamp': 0}
+data = {'voltage': 0, 'current': 0, 'power': 0, 'temperature': 0,
+        'tilt_deg': 0, 'timestamp': 0}
 
 
 def get_data():
@@ -67,19 +80,21 @@ server = WebServer(get_data)  # HTTP server that asks get_data() for each reply
 def update():
     """Sample the sensor once, store the snapshot, and redraw the OLED."""
     global data  # We replace the module-level snapshot dict here
-    v, i, p, t = 0, 0, 0, 0  # v: volts, i: amps, p: watts, t: °C; zero if unavailable
+    v, i, p, t, a = 0, 0, 0, 0, 0  # v: volts, i: amps, p: watts, t: °C, a: tilt°
     try:
         if sensor_ok:  # Only touch the sensor object if init succeeded
             v = ina.get_bus_voltage()  # Bus voltage in volts
             i = ina.get_current()      # Shunt-derived current in amps
             p = v * i if v and i else 0  # Power in watts, or 0 if either is zero
         if temp_ok:  # Only read the temperature sensor if init succeeded
-            t = temp.get_temperature()  # Temperature in degrees Celsius
+            t = temp.read_temperature()  # Last converted temperature in °C
+        if tilt_ok:  # Only read the potentiometer if init succeeded
+            a = tilt.get_angle()  # Panel tilt in degrees
     except Exception as e:  # e is a runtime sensor read error
         print('sensor read error:', e)  # Keep serving the last valid values
     data = {'voltage': round(v, 3), 'current': round(i, 3),
             'power': round(p, 3), 'temperature': round(t, 1),
-            'timestamp': time.time()}  # Atomic snapshot
+            'tilt_deg': round(a, 1), 'timestamp': time.time()}  # Atomic snapshot
     try:
         if display_ok:  # Only touch the display object if init succeeded
             oled.fill(0)  # Clear the frame buffer to black
@@ -87,7 +102,8 @@ def update():
             oled.text('V:{:.2f}V'.format(v), 0, 8)  # Voltage on the next row
             oled.text('I:{:.3f}A'.format(i), 0, 16)  # Current on the next row
             oled.text('P:{:.2f}W'.format(p), 0, 24)  # Power on the next row
-            oled.text('T:{:.1f}C'.format(t), 0, 32)  # Temperature on the next row
+            oled.text('T:{:.1f}C'.format(t), 0, 32)  # Temperature on the left
+            oled.text('A:{:.0f}deg'.format(a), 72, 32)  # Tilt angle on the right
             oled.text('(:', 0, 40)  # Cute face under the readings
             oled.text('3', 0, 56)  # Number 3 after one blank row (y=48..55)
             oled.show()  # Push the frame buffer to the physical display
@@ -95,8 +111,12 @@ def update():
         print('display error:', e)  # A bad display must not stop the server
 
 
-# Main loop: sample, serve at most one client, then sleep before the next sample.
+# Main loop: start the DS18B20 conversion, wait 750 ms so the reading is ready,
+# then sample, serve at most one client, and finish the one-second interval.
 while True:
+    if temp_ok:  # Only trigger conversion if the sensor initialized
+        temp.start_conversion()  # DS18B20 conversion takes up to 750 ms
+    time.sleep_ms(750)  # Wait for the temperature reading before showing it
     update()  # Refresh data and OLED
     server.handle_once()  # Answer one HTTP request if one is waiting
-    time.sleep(1)  # One-second polling interval
+    time.sleep(0.25)  # Complete the one-second polling interval
