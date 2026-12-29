@@ -23,11 +23,17 @@ earlier experiments kept for reference.
 |---|---|---|
 | VCC | 3V3 | 3V3 |
 | GND | common ground | common ground |
-| SDA | GPIO23 | GPIO19 |
+| SDA | GPIO22 | GPIO19 |
 | SCL | GPIO21 | GPIO18 |
 | I2C bus | I2C(0) | I2C(1) |
 
 Power loop and common-ground details are in [docs/wiring.md](docs/wiring.md).
+
+### OLED display
+
+Below the voltage, current, and power rows, the OLED shows `(:`, one blank line,
+and then a number: the number of problems we ran into while building this project
+(currently `3`).
 
 ## Flash and deploy
 

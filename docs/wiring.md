@@ -40,7 +40,7 @@ Without this shared reference, `bus_v` floats near 0 V even when the panel is li
 | GND | GND (same node as above) | GND (same node as above) |
 | GPIO19 SDA (I2C1) | SDA | — |
 | GPIO18 SCL (I2C1) | SCL | — |
-| GPIO23 SDA (I2C0) | — | SDA |
+| GPIO22 SDA (I2C0) | — | SDA |
 | GPIO21 SCL (I2C0) | — | SCL |
 
 The devices use **different I2C buses**, so the similar wiring must not be mixed up.

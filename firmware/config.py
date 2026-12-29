@@ -8,7 +8,7 @@ AP_SSID = "SolarLab-Mini"       # Wi-Fi network name broadcast by the ESP32
 AP_PASSWORD = "solarlab123"     # WPA password for that access point
 
 # --- OLED display on I2C bus 0 (verified wiring) ---
-OLED_SDA = 23                   # GPIO connected to the OLED SDA pin
+OLED_SDA = 22                   # GPIO connected to the OLED SDA pin
 OLED_SCL = 21                   # GPIO connected to the OLED SCL pin
 OLED_ADDR = 0x3C                # I2C address reported by the SSD1306 module
 
@@ -16,5 +16,8 @@ OLED_ADDR = 0x3C                # I2C address reported by the SSD1306 module
 INA_SDA = 19                    # GPIO connected to the INA219 SDA pin
 INA_SCL = 18                    # GPIO connected to the INA219 SCL pin
 INA219_ADDR = 0x40              # I2C address reported by the INA219 module
+
+# --- DS18B20 temperature sensor on 1-Wire ---
+TEMP_PIN = 23                   # GPIO connected to the DS18B20 data pin
 
 POLLS = 1                       # Seconds between sensor reads and display updates

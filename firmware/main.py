@@ -9,6 +9,7 @@ import time  # Provides sleep() and the timestamp used in the JSON payload
 from machine import I2C, Pin  # I2C bus and GPIO pin classes
 from drivers.ssd1306 import SSD1306  # Minimal OLED display driver
 from drivers.ina219 import INA219  # Current, bus voltage, and power sensor driver
+from drivers.ds18b20 import DS18B20  # DS18B20 temperature sensor driver
 from wifi_ap import start_ap  # Starts the SolarLab-Mini access point
 from webserver import WebServer  # Serves the /data JSON response
 import config  # Pin map, I2C addresses, and AP credentials
@@ -38,12 +39,21 @@ except Exception as e:  # e is the INA219 init or probe error
     ina = None  # No sensor object available
     sensor_ok = False  # Served readings will stay at zero
 
+# Temperature sensor initialization is non-fatal like the other peripherals.
+try:
+    temp = DS18B20(config.TEMP_PIN)  # DS18B20 on the configured 1-Wire pin
+    temp_ok = True  # True means temperature readings are trustworthy
+except Exception as e:  # e is the DS18B20 init or scan error
+    print('DS18B20 init error:', e)  # Report the problem on the serial console
+    temp = None  # No temperature sensor object available
+    temp_ok = False  # Served temperature will stay at zero
+
 # Wi-Fi AP is started even if a peripheral failed, so /data remains reachable.
 ap = start_ap()  # ap is the active network.WLAN access-point object
 
 # Latest readings shared with the webserver. Replacing the whole dict at once
 # avoids the server ever seeing a half-updated voltage/current/power set.
-data = {'voltage': 0, 'current': 0, 'power': 0, 'timestamp': 0}
+data = {'voltage': 0, 'current': 0, 'power': 0, 'temperature': 0, 'timestamp': 0}
 
 
 def get_data():
@@ -57,23 +67,29 @@ server = WebServer(get_data)  # HTTP server that asks get_data() for each reply
 def update():
     """Sample the sensor once, store the snapshot, and redraw the OLED."""
     global data  # We replace the module-level snapshot dict here
-    v, i, p = 0, 0, 0  # v: bus volts, i: amps, p: watts; zero if unavailable
+    v, i, p, t = 0, 0, 0, 0  # v: volts, i: amps, p: watts, t: °C; zero if unavailable
     try:
         if sensor_ok:  # Only touch the sensor object if init succeeded
             v = ina.get_bus_voltage()  # Bus voltage in volts
             i = ina.get_current()      # Shunt-derived current in amps
             p = v * i if v and i else 0  # Power in watts, or 0 if either is zero
-    except Exception as e:  # e is a runtime I2C/read error
+        if temp_ok:  # Only read the temperature sensor if init succeeded
+            t = temp.get_temperature()  # Temperature in degrees Celsius
+    except Exception as e:  # e is a runtime sensor read error
         print('sensor read error:', e)  # Keep serving the last valid values
     data = {'voltage': round(v, 3), 'current': round(i, 3),
-            'power': round(p, 3), 'timestamp': time.time()}  # Atomic snapshot
+            'power': round(p, 3), 'temperature': round(t, 1),
+            'timestamp': time.time()}  # Atomic snapshot
     try:
         if display_ok:  # Only touch the display object if init succeeded
             oled.fill(0)  # Clear the frame buffer to black
             oled.text('SolarLab Mini', 0, 0)  # Title on the first text row
-            oled.text('V:{:.2f}V'.format(v), 0, 16)  # Voltage on row two
-            oled.text('I:{:.3f}A'.format(i), 0, 28)  # Current on row three
-            oled.text('P:{:.2f}W'.format(p), 0, 40)  # Power on row four
+            oled.text('V:{:.2f}V'.format(v), 0, 8)  # Voltage on the next row
+            oled.text('I:{:.3f}A'.format(i), 0, 16)  # Current on the next row
+            oled.text('P:{:.2f}W'.format(p), 0, 24)  # Power on the next row
+            oled.text('T:{:.1f}C'.format(t), 0, 32)  # Temperature on the next row
+            oled.text('(:', 0, 40)  # Cute face under the readings
+            oled.text('3', 0, 56)  # Number 3 after one blank row (y=48..55)
             oled.show()  # Push the frame buffer to the physical display
     except Exception as e:  # e is a runtime display/I2C error
         print('display error:', e)  # A bad display must not stop the server
