@@ -29,7 +29,7 @@ FIRMWARE_URL = f"https://micropython.org/resources/firmware/{FIRMWARE_FILENAME}"
 FLASH_ADDRESS = "0x1000"  # Flash offset required by ESP32 MicroPython images
 FLASH_BAUD = "460800"  # Fast flashing baud rate
 FIRMWARE_FILES = ["boot.py", "config.py", "main.py", "wifi_ap.py", "webserver.py"]  # Top-level board files
-DRIVER_FILES = ["ina219.py", "ssd1306.py"]  # Files copied into :drivers on the board
+DRIVER_FILES = ["ina219.py", "ssd1306.py", "ds18b20.py", "tilt_pot.py"]  # Files copied into :drivers on the board
 
 
 def is_esp_port(port) -> bool:

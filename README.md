@@ -13,6 +13,8 @@ earlier experiments kept for reference.
 - ESP32-WROOM-32 DevKit (MicroPython v1.29.0)
 - INA219 current/voltage sensor, I2C address `0x40`
 - 0.96" SSD1306 OLED, I2C address `0x3C`
+- DS18B20 temperature sensor, 1-Wire data on `GPIO23`
+- B10K linear potentiometer for panel tilt angle, wiper on `GPIO34` (ADC1)
 - Small solar panel (keep open-circuit voltage below 26 V)
 - Inline DC fuse on the panel's positive wire
 - USB cable to power the ESP32 during development
@@ -23,11 +25,29 @@ earlier experiments kept for reference.
 |---|---|---|
 | VCC | 3V3 | 3V3 |
 | GND | common ground | common ground |
-| SDA | GPIO23 | GPIO19 |
+| SDA | GPIO22 | GPIO19 |
 | SCL | GPIO21 | GPIO18 |
 | I2C bus | I2C(0) | I2C(1) |
 
 Power loop and common-ground details are in [docs/wiring.md](docs/wiring.md).
+
+### Temperature and tilt sensors
+
+| Signal | DS18B20 | B10K potentiometer |
+|---|---|---|
+| VCC | 3V3 | 3V3 (one outer pin) |
+| GND | common ground | GND (other outer pin) |
+| Data / wiper | GPIO23 (1-Wire) | GPIO34 (ADC1) |
+
+The DS18B20 needs a 4.7 kΩ pull-up from data to 3V3 if its module does not
+already include one. Connect the B10K wiper to an ADC1 pin (`32`, `33`, `34`,
+`35`, `36`, or `39`) so readings work while the Wi-Fi AP is active.
+
+### OLED display
+
+Below the voltage, current, and power rows, the OLED shows `(:`, one blank line,
+and then a number: the number of problems we ran into while building this project
+(currently `3`).
 
 ## Flash and deploy
 
