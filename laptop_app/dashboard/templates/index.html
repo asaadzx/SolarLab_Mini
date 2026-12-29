@@ -12,13 +12,15 @@
         <div class="card">Voltage: <span id="v">-</span> V</div>
         <div class="card">Current: <span id="i">-</span> A</div>
         <div class="card">Power: <span id="p">-</span> W</div>
+        <div class="card">Temperature: <span id="t">-</span> °C</div>
+        <div class="card">Tilt angle: <span id="a">-</span>°</div>
     </div>
     <div class="panel">
         <h2>Capture metadata</h2>
         <form id="metadata-form">
             <label for="capture-date">Capture day</label>
             <input type="date" id="capture-date" name="capture_date">
-            <label for="solar-angle">Solar angle (degrees)</label>
+            <label for="solar-angle">Manual solar angle (degrees)</label>
             <input type="number" id="solar-angle" name="solar_angle" step="any" value="0">
             <button type="submit">Save metadata</button>
         </form>
@@ -33,6 +35,8 @@
     <div class="chart-card"><h2>Voltage</h2><canvas id="voltage-chart"></canvas></div>
     <div class="chart-card"><h2>Current</h2><canvas id="current-chart"></canvas></div>
     <div class="chart-card"><h2>Power</h2><canvas id="power-chart"></canvas></div>
+    <div class="chart-card"><h2>Temperature</h2><canvas id="temperature-chart"></canvas></div>
+    <div class="chart-card"><h2>Tilt angle</h2><canvas id="tilt-chart"></canvas></div>
     <div class="panel">
         <h2>Recent events</h2>
         <pre id="log-panel">Loading logs...</pre>
@@ -58,8 +62,12 @@
         const currentChart = makeChart('current-chart', 'Current (A)', '#2ca02c');
         // Chart instance for the power series.
         const powerChart = makeChart('power-chart', 'Power (W)', '#d62728');
+        // Chart instance for the temperature series.
+        const tempChart = makeChart('temperature-chart', 'Temperature (°C)', '#ff7f0e');
+        // Chart instance for the measured tilt series.
+        const tiltChart = makeChart('tilt-chart', 'Tilt angle (°)', '#9467bd');
 
-        // Apply one day's rows to all three charts.
+        // Apply one day's rows to all five charts.
         function drawCharts(rows) {
             // Time labels for the selected day's rows.
             const labels = rows.map(r => new Date(r.recorded_at * 1000).toLocaleTimeString());
@@ -67,7 +75,9 @@
             const datasets = [
                 [voltageChart, rows.map(r => r.voltage)],
                 [currentChart, rows.map(r => r.current)],
-                [powerChart, rows.map(r => r.power)]
+                [powerChart, rows.map(r => r.power)],
+                [tempChart, rows.map(r => r.temperature)],
+                [tiltChart, rows.map(r => r.tilt_deg)]
             ];
             datasets.forEach(([chart, values]) => {
                 chart.data.labels = labels;
@@ -108,6 +118,8 @@
                     document.getElementById('v').textContent = latest.voltage;
                     document.getElementById('i').textContent = latest.current;
                     document.getElementById('p').textContent = latest.power;
+                    document.getElementById('t').textContent = latest.temperature ?? '-';
+                    document.getElementById('a').textContent = latest.tilt_deg ?? '-';
                 }
                 // Selected day from the picker.
                 const day = await refreshDays();

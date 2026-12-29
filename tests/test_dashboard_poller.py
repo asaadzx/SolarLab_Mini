@@ -14,7 +14,8 @@ from storage import get_readings, init_db  # noqa: E402
 class StubHandler(BaseHTTPRequestHandler):
     """Serve a fixed ESP32-style JSON payload for poll_once tests."""
 
-    PAYLOAD = {"voltage": 4.5, "current": 0.1, "power": 0.45, "timestamp": 100}  # Sensor reading
+    PAYLOAD = {"voltage": 4.5, "current": 0.1, "power": 0.45,
+               "temperature": 24.5, "tilt_deg": 37.5, "timestamp": 100}  # Sensor reading
 
     def do_GET(self):
         """Return the stub reading as a JSON HTTP response."""
@@ -44,6 +45,8 @@ def test_poll_once_stores_tagged_reading(tmp_path):
     assert len(rows) == 1  # Exactly one reading was stored
     assert rows[0]["solar_angle"] == 25.0  # Solar angle tag was preserved
     assert rows[0]["voltage"] == 4.5  # Sensor voltage was stored
+    assert rows[0]["temperature"] == 24.5  # Temperature was stored
+    assert rows[0]["tilt_deg"] == 37.5  # Measured tilt angle was stored
     server.shutdown()  # Stop the stub server loop
     server.server_close()  # Release the listening socket
     thread.join(timeout=2)  # Wait for the server thread to exit

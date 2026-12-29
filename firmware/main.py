@@ -1,6 +1,6 @@
 """Main application: read the INA219, update the OLED, and serve JSON over Wi-Fi.
 
-Both peripherals are optional at startup so a missing or broken display/sensor
+Every peripheral is optional at startup so a missing or broken display/sensor
 cannot stop the access point from coming online.
 """
 
@@ -71,7 +71,7 @@ data = {'voltage': 0, 'current': 0, 'power': 0, 'temperature': 0,
 
 def get_data():
     """Return the latest reading dict to the webserver callback."""
-    return data  # The current snapshot of voltage, current, power, timestamp
+    return data  # Current snapshot: voltage, current, power, temperature, tilt, timestamp
 
 
 server = WebServer(get_data)  # HTTP server that asks get_data() for each reply
@@ -116,7 +116,9 @@ def update():
             oled.text('T:{:.1f}C'.format(t), 0, 32)  # Temperature on the left
             oled.text('A:{:.0f}deg'.format(a), 72, 32)  # Tilt angle on the right
             oled.text('(:', 0, 40)  # Cute face under the readings
-            oled.text('3', 0, 56)  # Number 3 after one blank row (y=48..55)
+            # '3 lesson learned !' is 18 chars, so a 7 px advance fits 128 px.
+            for index, char in enumerate('3 lesson learned !'):
+                oled.text(char, index * 7, 56)  # 3 plus the lesson after one blank row
             oled.show()  # Push the frame buffer to the physical display
     except Exception as e:  # e is a runtime display/I2C error
         print('display error:', e)  # A bad display must not stop the server

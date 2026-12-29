@@ -1,7 +1,8 @@
 # SolarLab Mini
 
 Low-cost solar panel monitoring system: an ESP32 reads a solar panel's voltage and
-current with an INA219, shows the values on an OLED, and serves them as JSON over
+current with an INA219, temperature with a DS18B20, and panel tilt with a B10K
+linear potentiometer. It shows the values on an OLED and serves them as JSON over
 its own Wi-Fi access point. A small Flask dashboard on a laptop can plot them live.
 
 **The active implementation is the MicroPython firmware in `firmware/`.** The
@@ -45,9 +46,10 @@ already include one. Connect the B10K wiper to an ADC1 pin (`32`, `33`, `34`,
 
 ### OLED display
 
-Below the voltage, current, and power rows, the OLED shows `(:`, one blank line,
-and then a number: the number of problems we ran into while building this project
-(currently `3`).
+The 128×64 OLED shows `V`, `I`, `P`, `T` (temperature), and `A` (tilt angle) on
+8 px rows. Below the readings it shows the cute face `(:`, one blank row, and then
+`3 lesson learned !` — the `3` is the number of problems we ran into while building
+this project.
 
 ## Flash and deploy
 
@@ -86,34 +88,40 @@ After boot the ESP32 creates:
 Example response:
 
 ```json
-{"voltage": 4.536, "current": 0.125, "power": 0.567, "timestamp": 1234}
+{"voltage": 4.536, "current": 0.125, "power": 0.567, "temperature": 23.5, "tilt_deg": 45.0, "timestamp": 1234}
 ```
 
 Join this network on the laptop (or open the URL on a phone) to reach the board.
 The laptop will not have internet access while joined to the ESP32 AP.
 
-## Laptop app
+## Laptop app (real-time view)
 
-```bash
-cd laptop_app
-pip install -r requirements.txt
+1. Power the ESP32 and join Wi-Fi `SolarLab-Mini` (password `solarlab123`) on the
+   laptop.
+2. In the repository root, run:
 
-# Live dashboard (http://127.0.0.1:5000)
-python dashboard/app.py
+   ```bash
+   cd laptop_app
+   pip install -r requirements.txt
+   python dashboard/app.py
+   ```
 
-# CSV logger -> data/exports/solarlab_<timestamp>.csv
-python receiver_http.py
-```
+3. Open `http://127.0.0.1:5000` in a browser. The five cards (voltage, current,
+   power, temperature, tilt angle) refresh every second from `/api/latest`.
+
+To log raw readings to CSV instead (no browser), run `python receiver_http.py`
+from `laptop_app/`; it writes `data/exports/solarlab_<timestamp>.csv`.
 
 Both scripts read `http://192.168.4.1/data`, so the laptop must be on the
 `SolarLab-Mini` network.
 
 While the dashboard is open, it logs readings to
 `laptop_app/dashboard/data/solarlab.sqlite3` and writes rotating events/errors to
-`laptop_app/dashboard/data/app.log`. The page has a capture date/solar angle form,
-a day picker, three charts (voltage, current, power), a CSV download button, and a
-recent-events panel. The form tags future readings; CSV export is filtered by the
-selected day.
+`laptop_app/dashboard/data/app.log`. The page has a capture date/manual angle form,
+a day picker, five charts (voltage, current, power, temperature, tilt angle), a CSV
+download button, and a recent-events panel. The form tags future readings; CSV
+export is filtered by the selected day. Existing SQLite databases from before the
+temperature/tilt update gain the new columns automatically on startup.
 
 | Route | Purpose |
 |---|---|
@@ -155,8 +163,9 @@ example `ESP_URL=http://127.0.0.1:18765/data docker compose up -d`.
 python -m pytest tests/ -q
 ```
 
-Covers the deploy CLI, INA219 register scaling, webserver socket behavior, and the
-dashboard routes (dashboard tests need Flask installed).
+Covers the deploy CLI, INA219 register scaling, webserver socket behavior, SQLite
+schema migration, dashboard poller/storage, and dashboard routes (dashboard tests
+need Flask installed).
 
 ## Safety
 

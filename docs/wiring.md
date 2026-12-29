@@ -69,6 +69,10 @@ turning the panel turns the shaft. The wiper must be on an ADC1 pin (`32`, `33`,
 `34`, `35`, `36`, or `39`) because ADC2 cannot be read while the Wi-Fi AP is
 running.
 
+`TILT_ADC_MIN` and `TILT_ADC_MAX` in `firmware/config.py` are placeholder
+calibration endpoints (`0..4095`). Set them from the raw wiper readings at 0° and
+90° panel tilt for an accurate angle.
+
 ## Safety notes
 
 - Use a DC fuse rated above the panel's open-circuit voltage and about 1.5× its

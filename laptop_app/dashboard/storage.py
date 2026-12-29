@@ -12,7 +12,10 @@ CSV_HEADER = [  # Column order used by both the table and CSV export
     "voltage",  # Bus voltage in volts from the INA219
     "current",  # Current in amps from the INA219
     "power",  # Power in watts from the INA219
+    "temperature",  # Temperature in °C from the DS18B20
+    "tilt_deg",  # Measured panel tilt in degrees from the B10K potentiometer
 ]
+NEW_COLUMNS = ("temperature", "tilt_deg")  # Columns added after the original schema
 
 
 def connect(db_path):
@@ -34,8 +37,15 @@ def init_db(db_path):
             "solar_angle REAL NOT NULL, "
             "voltage REAL, "
             "current REAL, "
-            "power REAL)"
+            "power REAL, "
+            "temperature REAL, "
+            "tilt_deg REAL)"
         )
+        # Older databases lack the new sensor columns; add them in place.
+        existing = {row[1] for row in connection.execute("PRAGMA table_info(readings)")}
+        for column in NEW_COLUMNS:  # Fixed column names, not user input
+            if column not in existing:  # Only alter legacy tables
+                connection.execute("ALTER TABLE readings ADD COLUMN {} REAL".format(column))
         connection.execute(  # Index makes day lookups fast as data grows
             "CREATE INDEX IF NOT EXISTS idx_readings_capture_date "
             "ON readings(capture_date)"
@@ -45,15 +55,18 @@ def init_db(db_path):
         connection.close()  # Always release the database file
 
 
-def insert_reading(db_path, recorded_at, capture_date, solar_angle, voltage, current, power):
+def insert_reading(db_path, recorded_at, capture_date, solar_angle,
+                   voltage, current, power, temperature=None, tilt_deg=None):
     """Append one reading, tagged with the current capture day and solar angle."""
     connection = connect(db_path)  # Open the database file
     try:
-        connection.execute(  # Insert one row with six values
+        connection.execute(  # Insert one row with all sensor values
             "INSERT INTO readings "
-            "(recorded_at, capture_date, solar_angle, voltage, current, power) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (recorded_at, capture_date, solar_angle, voltage, current, power),
+            "(recorded_at, capture_date, solar_angle, voltage, current, power, "
+            "temperature, tilt_deg) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (recorded_at, capture_date, solar_angle, voltage, current, power,
+             temperature, tilt_deg),
         )
         connection.commit()  # Persist the new reading
     finally:
@@ -65,7 +78,8 @@ def get_readings(db_path, capture_date):
     connection = connect(db_path)  # Open the database file
     try:
         rows = connection.execute(  # Query only the selected day, oldest first
-            "SELECT recorded_at, capture_date, solar_angle, voltage, current, power "
+            "SELECT recorded_at, capture_date, solar_angle, voltage, current, "
+            "power, temperature, tilt_deg "
             "FROM readings WHERE capture_date = ? ORDER BY recorded_at",
             (capture_date,),  # Parameter prevents SQL injection
         ).fetchall()  # Materialize all matching rows

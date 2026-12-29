@@ -18,7 +18,8 @@ def main():
     )
     with open(fname, 'w', newline='') as f:  # f is the open CSV file
         writer = csv.writer(f)  # writer serializes rows into CSV
-        writer.writerow(['timestamp', 'datetime', 'voltage_v', 'current_a', 'power_w'])  # Header row
+        writer.writerow(['timestamp', 'datetime', 'voltage_v', 'current_a', 'power_w',
+                         'temperature_c', 'tilt_deg'])  # Header row
         print(f'Logging to {fname}. Press Ctrl+C to stop.')  # Instructions
         try:
             while True:  # Poll forever until interrupted
@@ -26,7 +27,8 @@ def main():
                     r = requests.get(ESP_URL, timeout=3)  # r is the HTTP response
                     j = r.json()  # j is the parsed JSON dict from the ESP32
                     ts = datetime.now().isoformat()  # Human-readable local time
-                    writer.writerow([time.time(), ts, j.get('voltage'), j.get('current'), j.get('power')])
+                    writer.writerow([time.time(), ts, j.get('voltage'), j.get('current'),
+                                     j.get('power'), j.get('temperature'), j.get('tilt_deg')])
                     f.flush()  # Make each row visible immediately
                     print(ts, j)  # Echo the reading to the terminal
                 except Exception as e:  # e is a network or JSON error

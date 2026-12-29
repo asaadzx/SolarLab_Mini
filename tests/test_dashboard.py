@@ -15,7 +15,8 @@ from storage import init_db, insert_reading  # noqa: E402
 
 
 class StubHandler(BaseHTTPRequestHandler):
-    PAYLOAD = {"voltage": 4.536, "current": 0.125, "power": 0.567, "timestamp": 1234}
+    PAYLOAD = {"voltage": 4.536, "current": 0.125, "power": 0.567,
+               "temperature": 23.5, "tilt_deg": 45.0, "timestamp": 1234}
 
     def do_GET(self):
         body = json.dumps(self.PAYLOAD).encode()
@@ -56,6 +57,8 @@ def test_index_renders(stub_server):
     response = dashboard.app.test_client().get("/")
     assert response.status_code == 200
     assert b"SolarLab Mini" in response.data
+    assert b"Temperature" in response.data
+    assert b"Tilt angle" in response.data
 
 
 def test_api_latest_proxies_json(stub_server):
@@ -88,6 +91,8 @@ def test_days_and_csv_export():
     assert csv_response.status_code == 200
     assert b"capture_date" in csv_response.data
     assert b"solar_angle" in csv_response.data
+    assert b"temperature" in csv_response.data
+    assert b"tilt_deg" in csv_response.data
     assert "solarlab_2026-11-17.csv" in csv_response.headers["Content-Disposition"]
 
 

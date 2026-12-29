@@ -22,6 +22,8 @@ def poll_once(esp_url, db_path, metadata, timeout=2):
         reading.get("voltage"),  # Voltage from the sensor
         reading.get("current"),  # Current from the sensor
         reading.get("power"),  # Power from the sensor
+        reading.get("temperature"),  # Temperature in °C from the DS18B20
+        reading.get("tilt_deg"),  # Measured tilt in degrees from the B10K pot
     )
     return reading  # Return the parsed payload for logging/tests
 
