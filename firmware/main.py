@@ -78,20 +78,31 @@ server = WebServer(get_data)  # HTTP server that asks get_data() for each reply
 
 
 def update():
-    """Sample the sensor once, store the snapshot, and redraw the OLED."""
+    """Sample each sensor once, store the snapshot, and redraw the OLED."""
     global data  # We replace the module-level snapshot dict here
-    v, i, p, t, a = 0, 0, 0, 0, 0  # v: volts, i: amps, p: watts, t: °C, a: tilt°
-    try:
-        if sensor_ok:  # Only touch the sensor object if init succeeded
-            v = ina.get_bus_voltage()  # Bus voltage in volts
-            i = ina.get_current()      # Shunt-derived current in amps
+    v = data['voltage']  # v: volts; keep the last valid value on read errors
+    i = data['current']  # i: amps; keep the last valid value on read errors
+    p = data['power']    # p: watts; keep the last valid value on read errors
+    t = data['temperature']  # t: °C; keep the last valid value on read errors
+    a = data['tilt_deg']  # a: tilt°; keep the last valid value on read errors
+    if sensor_ok:  # Only touch the sensor object if init succeeded
+        try:
+            new_v = ina.get_bus_voltage()  # Bus voltage in volts
+            new_i = ina.get_current()      # Shunt-derived current in amps
+            v, i = new_v, new_i  # Commit voltage and current together
             p = v * i if v and i else 0  # Power in watts, or 0 if either is zero
-        if temp_ok:  # Only read the temperature sensor if init succeeded
+        except Exception as e:  # e is a runtime I2C/read error
+            print('sensor read error:', e)  # Keep serving the last valid values
+    if temp_ok:  # Only read the temperature sensor if init succeeded
+        try:
             t = temp.read_temperature()  # Last converted temperature in °C
-        if tilt_ok:  # Only read the potentiometer if init succeeded
+        except Exception as e:  # e is a runtime 1-Wire read error
+            print('temperature read error:', e)  # Keep the last valid temperature
+    if tilt_ok:  # Only read the potentiometer if init succeeded
+        try:
             a = tilt.get_angle()  # Panel tilt in degrees
-    except Exception as e:  # e is a runtime sensor read error
-        print('sensor read error:', e)  # Keep serving the last valid values
+        except Exception as e:  # e is a runtime ADC read error
+            print('tilt read error:', e)  # Keep the last valid tilt angle
     data = {'voltage': round(v, 3), 'current': round(i, 3),
             'power': round(p, 3), 'temperature': round(t, 1),
             'tilt_deg': round(a, 1), 'timestamp': time.time()}  # Atomic snapshot

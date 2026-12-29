@@ -98,6 +98,8 @@ def test_upload_firmware_builds_expected_commands(tmp_path, monkeypatch):
     assert ":drivers" in flat
     assert "ina219.py" in flat
     assert "ssd1306.py" in flat
+    assert "ds18b20.py" in flat
+    assert "tilt_pot.py" in flat
 
 
 def test_flash_firmware_uses_expected_arguments(tmp_path, monkeypatch):

@@ -45,6 +45,30 @@ Without this shared reference, `bus_v` floats near 0 V even when the panel is li
 
 The devices use **different I2C buses**, so the similar wiring must not be mixed up.
 
+## 4. DS18B20 temperature sensor (1-Wire)
+
+| DS18B20 pin | ESP32 pin |
+|---|---|
+| VDD | 3V3 |
+| GND | GND (common ground node) |
+| DQ (data) | GPIO23 |
+
+Add a 4.7 kΩ pull-up resistor from DQ to 3V3 if your DS18B20 module does not
+already include one.
+
+## 5. B10K linear potentiometer (panel tilt)
+
+| Potentiometer pin | ESP32 pin |
+|---|---|
+| Outer pin 1 | GND (common ground node) |
+| Outer pin 2 | 3V3 |
+| Middle pin (wiper) | GPIO34 (ADC1) |
+
+Mount the pot body to the fixed frame and couple its shaft to the panel hinge so
+turning the panel turns the shaft. The wiper must be on an ADC1 pin (`32`, `33`,
+`34`, `35`, `36`, or `39`) because ADC2 cannot be read while the Wi-Fi AP is
+running.
+
 ## Safety notes
 
 - Use a DC fuse rated above the panel's open-circuit voltage and about 1.5× its
